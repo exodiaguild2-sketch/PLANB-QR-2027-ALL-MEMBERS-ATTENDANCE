@@ -1,5 +1,5 @@
 
-name: Build PLAN B APK
+name: Build PLAN B QR Attendance APK
 
 on:
   workflow_dispatch:
@@ -21,35 +21,41 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Android SDK
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager not found."
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Find Android project folder
+        id: project
+        shell: bash
+        run: |
+          if [ -f "settings.gradle" ] || [ -f "settings.gradle.kts" ]; then
+            PROJECT_DIR="."
+          elif [ -f "PLAN_B_QR_Attendance/settings.gradle" ] || [ -f "PLAN_B_QR_Attendance/settings.gradle.kts" ]; then
+            PROJECT_DIR="PLAN_B_QR_Attendance"
+          else
+            echo "ERROR: Hindi makita ang settings.gradle."
+            echo "Mga folder at file sa repository:"
+            ls -la
             exit 1
           fi
 
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDKMANAGER" > /tmp/sdkmanager_path
-
-      - name: Install Android SDK
-        run: |
-          SDKMANAGER=$(cat /tmp/sdkmanager_path)
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Android project folder: $PROJECT_DIR"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
-        working-directory: PLAN_B_QR_Attendance
+        working-directory: ${{ github.workspace }}/${{ steps.project.outputs.dir }}
         run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PLAN-B-QR-Attendance-APK
-          path: PLAN_B_QR_Attendance/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
