@@ -23,7 +23,7 @@ import java.net.URLEncoder
 class MainActivity : AppCompatActivity() {
 
     private val APPS_SCRIPT_URL =
-        "ILAGAY_DITO_ANG_GOOGLE_APPS_SCRIPT_URL"
+        "https://script.google.com/macros/s/AKfycbzHM3Wfk6RXtKofmfcFMBXRH-TeqMIHT80BhOo-h-OnHASmbQVjIO31qNsrT8upjNVHyg/exec"
 
     private val client = OkHttpClient()
 
