@@ -2,7 +2,10 @@
 package com.planb.attendance
 
 import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.journeyapps.barcodescanner.ScanContract
@@ -17,15 +20,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
 
-    // ILAGAY DITO ANG IYONG GOOGLE APPS SCRIPT WEB APP URL
     private val APPS_SCRIPT_URL =
-        "https://script.google.com/macros/s/AKfycbzHM3Wfk6RXtKofmfcFMBXRH-TeqMIHT80BhOo-h-OnHASmbQVjIO31qNsrT8upjNVHyg/exec"
+        "ILAGAY_DITO_ANG_GOOGLE_APPS_SCRIPT_URL"
 
     private val client = OkHttpClient()
 
     private val barcodeLauncher =
         registerForActivityResult(ScanContract()) { result ->
-
             if (result.contents == null) {
                 statusText.text = "Scan cancelled"
             } else {
@@ -35,12 +36,63 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
 
-        statusText = findViewById(R.id.statusText)
-        scanButton = findViewById(R.id.scanButton)
+        val mainLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(40, 40, 40, 40)
+            setBackgroundColor(Color.rgb(16, 16, 16))
+        }
 
-        statusText.text = "PLAN B Attendance Ready"
+        val titleText = TextView(this).apply {
+            text = "PLAN B"
+            textSize = 36f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        val subtitleText = TextView(this).apply {
+            text = "QR ATTENDANCE SYSTEM"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        scanButton = Button(this).apply {
+            text = "SCAN MEMBER QR CODE"
+        }
+
+        statusText = TextView(this).apply {
+            text = "Ready to scan"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        mainLayout.addView(titleText)
+        mainLayout.addView(subtitleText)
+
+        mainLayout.addView(
+            scanButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                150
+            ).apply {
+                topMargin = 60
+            }
+        )
+
+        mainLayout.addView(
+            statusText,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = 30
+            }
+        )
+
+        setContentView(mainLayout)
 
         scanButton.setOnClickListener {
             val options = ScanOptions()
@@ -48,13 +100,11 @@ class MainActivity : AppCompatActivity() {
             options.setBeepEnabled(true)
             options.setOrientationLocked(true)
             options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-
             barcodeLauncher.launch(options)
         }
     }
 
     private fun processQRCode(qrCode: String) {
-
         val parts = qrCode.split("|")
 
         if (parts.size != 3 ||
@@ -66,13 +116,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         val memberId = parts[2]
-
         statusText.text = "Checking member $memberId..."
 
         thread {
             try {
                 val encodedId = URLEncoder.encode(memberId, "UTF-8")
-
                 val url =
                     "$APPS_SCRIPT_URL?action=attendance&memberId=$encodedId"
 
@@ -82,22 +130,19 @@ class MainActivity : AppCompatActivity() {
                     .build()
 
                 client.newCall(request).execute().use { response ->
-
                     val result = response.body?.string() ?: ""
 
                     runOnUiThread {
-                        if (response.isSuccessful &&
-                            result.contains("SUCCESS")
-                        ) {
-                            statusText.text =
+                        statusText.text =
+                            if (response.isSuccessful &&
+                                result.contains("SUCCESS")
+                            ) {
                                 "ATTENDANCE RECORDED: $memberId"
-                        } else {
-                            statusText.text =
+                            } else {
                                 "FAILED: $result"
-                        }
+                            }
                     }
                 }
-
             } catch (e: Exception) {
                 runOnUiThread {
                     statusText.text = "ERROR: ${e.message}"
@@ -106,3 +151,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
