@@ -20,12 +20,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
 
-    // ILAGAY ANG IYONG GOOGLE APPS SCRIPT WEB APP URL
+    // PALITAN NG IYONG TOTOONG GOOGLE APPS SCRIPT URL
     private val APPS_SCRIPT_URL =
-        "https://script.google.com/macros/s/AKfycbxiwo7RqTYVOaAbQSQFIZka2cRCnlO-VcorOtL_4wm0QVEvKGnWYFrQLIBtB1j3pYHKwg/exec
+        "https://script.google.com/macros/s/ILAGAY_ANG_TOTOONG_DEPLOYMENT_ID/exec"
+
     private val client = OkHttpClient()
 
-    // OFFICIAL PLAN B MEMBERS - 23 MEMBERS
+    // OFFICIAL PLAN B MEMBERS - 24 MEMBERS
     private val members = mapOf(
         "001" to "ELGIE LLAGUNO",
         "002" to "ELIZA MYCHELLE MONTOYO",
@@ -42,7 +43,7 @@ class MainActivity : AppCompatActivity() {
         "013" to "MJ BAGASALA",
         "014" to "ROCEL PONTUYA",
         "015" to "PRECIOUS PAULINE PONTUYA",
-        "016" to "RONNIE MANSOS",
+        "016" to "RONNIA MANSOS",
         "017" to "SAMANTHA ANTIQUERA",
         "018" to "MARK ACEL LLAGUNO",
         "019" to "MARCO AURELLANO",
@@ -55,11 +56,10 @@ class MainActivity : AppCompatActivity() {
 
     private val barcodeLauncher =
         registerForActivityResult(ScanContract()) { result ->
-
-            if (result.contents == null) {
-                statusText.text = "SCAN CANCELLED"
-            } else {
+            if (result.contents != null) {
                 processQRCode(result.contents)
+            } else {
+                statusText.text = "SCAN CANCELLED"
             }
         }
 
@@ -69,135 +69,107 @@ class MainActivity : AppCompatActivity() {
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(40, 40, 40, 40)
-            setBackgroundColor(Color.rgb(16, 16, 16))
+            setPadding(32, 32, 32, 32)
+            setBackgroundColor(Color.WHITE)
         }
 
-        val titleText = TextView(this).apply {
+        val title = TextView(this).apply {
             text = "PLAN B"
-            textSize = 36f
-            setTextColor(Color.WHITE)
+            textSize = 32f
+            setTextColor(Color.BLACK)
             gravity = Gravity.CENTER
         }
 
-        val subtitleText = TextView(this).apply {
+        val subtitle = TextView(this).apply {
             text = "QR ATTENDANCE SYSTEM"
-            textSize = 16f
-            setTextColor(Color.WHITE)
+            textSize = 18f
+            setTextColor(Color.DKGRAY)
             gravity = Gravity.CENTER
         }
 
         scanButton = Button(this).apply {
-            text = "SCAN MEMBER QR CODE"
+            text = "SCAN MEMBER QR"
+            textSize = 18f
+            setOnClickListener {
+                startScanner()
+            }
         }
 
         statusText = TextView(this).apply {
-            text = "23 REGISTERED MEMBERS"
+            text = "READY TO SCAN"
             textSize = 18f
-            setTextColor(Color.WHITE)
+            setTextColor(Color.BLACK)
             gravity = Gravity.CENTER
+            setPadding(0, 30, 0, 0)
         }
 
-        mainLayout.addView(titleText)
-        mainLayout.addView(subtitleText)
-
-        mainLayout.addView(
-            scanButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                150
-            ).apply {
-                topMargin = 60
-            }
-        )
-
-        mainLayout.addView(
-            statusText,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 30
-            }
-        )
+        mainLayout.addView(title)
+        mainLayout.addView(subtitle)
+        mainLayout.addView(scanButton)
+        mainLayout.addView(statusText)
 
         setContentView(mainLayout)
+    }
 
-        scanButton.setOnClickListener {
-            val options = ScanOptions()
-            options.setPrompt("SCAN PLAN B MEMBER QR CODE")
-            options.setBeepEnabled(true)
-            options.setOrientationLocked(true)
-            options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-
-            barcodeLauncher.launch(options)
+    private fun startScanner() {
+        val options = ScanOptions().apply {
+            setPrompt("I-scan ang PLAN B member QR code")
+            setBeepEnabled(true)
+            setOrientationLocked(false)
+            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
         }
+
+        barcodeLauncher.launch(options)
     }
 
     private fun processQRCode(qrCode: String) {
-
-        val parts = qrCode.trim().split("|")
+        val parts = qrCode.split("|")
 
         if (parts.size != 4 ||
-            parts[0].trim() != "PLANB" ||
-            parts[1].trim() != "MEMBER"
+            parts[0] != "PLANB" ||
+            parts[1] != "MEMBER"
         ) {
             statusText.text = "INVALID QR CODE"
             return
         }
 
-        val memberId = parts[2].trim()
-        val memberName = parts[3].trim()
-
+        val memberId = parts[2]
+        val scannedName = parts[3]
         val registeredName = members[memberId]
 
         if (registeredName == null ||
-            !registeredName.equals(memberName, ignoreCase = true)
+            !registeredName.equals(scannedName, ignoreCase = true)
         ) {
-            statusText.text = "INVALID MEMBER DETAILS"
+            statusText.text = "UNKNOWN MEMBER"
             return
         }
 
-        if (APPS_SCRIPT_URL.startsWith("ILAGAY_")) {
-            statusText.text = "SET GOOGLE APPS SCRIPT URL"
-            return
-        }
-
-        statusText.text = "RECORDING: $registeredName"
+        statusText.text = "SENDING ATTENDANCE..."
 
         thread {
             try {
-                val encodedId =
-                    URLEncoder.encode(memberId, "UTF-8")
-
-                val url =
-                    "$APPS_SCRIPT_URL?action=attendance&memberId=$encodedId"
+                val encodedId = URLEncoder.encode(memberId, "UTF-8")
 
                 val request = Request.Builder()
-                    .url(url)
+                    .url("$APPS_SCRIPT_URL?action=attendance&memberId=$encodedId")
                     .get()
                     .build()
 
                 client.newCall(request).execute().use { response ->
-
-                    val result = response.body?.string() ?: ""
+                    val body = response.body?.string()?.trim()
 
                     runOnUiThread {
-                        if (response.isSuccessful &&
-                            result.trim() == "SUCCESS"
-                        ) {
-                            statusText.text =
-                                "PRESENT: $registeredName"
+                        if (response.isSuccessful && body == "SUCCESS") {
+                            statusText.text = "PRESENT: $registeredName"
                         } else {
                             statusText.text =
-                                "FAILED: $result"
+                                "ATTENDANCE FAILED: ${body ?: "NO RESPONSE"}"
                         }
                     }
                 }
-
             } catch (e: Exception) {
                 runOnUiThread {
-                    statusText.text = "ERROR: ${e.message}"
+                    statusText.text = "CONNECTION ERROR: ${e.message}"
                 }
             }
         }
