@@ -22,26 +22,26 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Find Android project folder
         id: project
-        shell: bash
         run: |
-          if [ -f "settings.gradle" ] || [ -f "settings.gradle.kts" ]; then
-            PROJECT_DIR="."
-          elif [ -f "PLAN_B_QR_Attendance/settings.gradle" ] || [ -f "PLAN_B_QR_Attendance/settings.gradle.kts" ]; then
-            PROJECT_DIR="PLAN_B_QR_Attendance"
+          PROJECT_DIR="PLAN_B_QR_Attendance_Source"
+
+          if [ -f "$PROJECT_DIR/settings.gradle" ] || [ -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          elif [ -f "$PROJECT_DIR/PLAN_B_QR_Attendance/settings.gradle" ] || [ -f "$PROJECT_DIR/PLAN_B_QR_Attendance/settings.gradle.kts" ]; then
+            echo "dir=$PROJECT_DIR/PLAN_B_QR_Attendance" >> "$GITHUB_OUTPUT"
           else
-            echo "ERROR: Hindi makita ang settings.gradle."
-            ls -la
+            echo "ERROR: Hindi makita ang settings.gradle sa source folder."
+            find "$PROJECT_DIR" -maxdepth 4 -type f
             exit 1
           fi
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
