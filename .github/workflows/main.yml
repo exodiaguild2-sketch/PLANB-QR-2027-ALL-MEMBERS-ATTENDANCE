@@ -13,10 +13,10 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -38,13 +38,11 @@ jobs:
             PROJECT_DIR="PLAN_B_QR_Attendance"
           else
             echo "ERROR: Hindi makita ang settings.gradle."
-            echo "Mga folder at file sa repository:"
             ls -la
             exit 1
           fi
 
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Android project folder: $PROJECT_DIR"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
