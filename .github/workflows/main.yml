@@ -24,12 +24,17 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses
+
       - name: Install Android SDK packages
         run: |
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Find Android project folder
         id: project
+        shell: bash
         run: |
           PROJECT_DIR="PLAN_B_QR_Attendance_Source"
 
@@ -38,8 +43,8 @@ jobs:
           elif [ -f "$PROJECT_DIR/PLAN_B_QR_Attendance/settings.gradle" ] || [ -f "$PROJECT_DIR/PLAN_B_QR_Attendance/settings.gradle.kts" ]; then
             echo "dir=$PROJECT_DIR/PLAN_B_QR_Attendance" >> "$GITHUB_OUTPUT"
           else
-            echo "ERROR: Hindi makita ang settings.gradle sa source folder."
-            find "$PROJECT_DIR" -maxdepth 4 -type f
+            echo "ERROR: Hindi makita ang settings.gradle."
+            find "$PROJECT_DIR" -maxdepth 5 -type f
             exit 1
           fi
 
