@@ -38,15 +38,14 @@ jobs:
           sdkmanager "platforms;android-35"
           sdkmanager "build-tools;35.0.0"
 
-      - name: Check Project Files
+      - name: Check Android Project
         run: |
-          echo "Checking Android project..."
-          ls -la
-          ls -la PLAN_B_QR_Attendance
-          find PLAN_B_QR_Attendance -maxdepth 2 -type f
+          echo "Checking project files..."
+          ls -la PLAN_B_QR_Attendance_Source
+          find PLAN_B_QR_Attendance_Source -maxdepth 3 -type f
 
       - name: Build Debug APK
-        working-directory: ./PLAN_B_QR_Attendance
+        working-directory: ./PLAN_B_QR_Attendance_Source
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
@@ -59,5 +58,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PLAN-B-QR-Attendance-APK
-          path: PLAN_B_QR_Attendance/app/build/outputs/apk/debug/*.apk
+          path: PLAN_B_QR_Attendance_Source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
