@@ -20,15 +20,44 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
 
+    // ILAGAY ANG IYONG GOOGLE APPS SCRIPT WEB APP URL
     private val APPS_SCRIPT_URL =
-        "ILAGAY_DITO_ANG_GOOGLE_APPS_SCRIPT_URL"
-
+        "https://script.google.com/macros/s/AKfycbxiwo7RqTYVOaAbQSQFIZka2cRCnlO-VcorOtL_4wm0QVEvKGnWYFrQLIBtB1j3pYHKwg/exec
     private val client = OkHttpClient()
+
+    // OFFICIAL PLAN B MEMBERS - 23 MEMBERS
+    private val members = mapOf(
+        "001" to "ELGIE LLAGUNO",
+        "002" to "ELIZA MYCHELLE MONTOYO",
+        "003" to "JACELLA ZYRIE LOPERA",
+        "004" to "JAY MALLETE",
+        "005" to "JIERSON LORENA",
+        "006" to "JIMBOY ALCANTARA",
+        "007" to "JOHN MARCELLANA",
+        "008" to "JYSTER NUYDA",
+        "009" to "KENNETH LEQUIGAN",
+        "010" to "KYLA JOY BAROLA",
+        "011" to "MARK DENIEL",
+        "012" to "JOHN REY MAROLLANO",
+        "013" to "MJ BAGASALA",
+        "014" to "ROCEL PONTUYA",
+        "015" to "PRECIOUS PAULINE PONTUYA",
+        "016" to "RONNIE MANSOS",
+        "017" to "SAMANTHA ANTIQUERA",
+        "018" to "MARK ACEL LLAGUNO",
+        "019" to "MARCO AURELLANO",
+        "020" to "GRAY ANONUEVO",
+        "021" to "LAWRENZ ESPERANZA",
+        "022" to "JANE MARLYN",
+        "023" to "LEIANN BELLEZA",
+        "024" to "JOSHUA MARCELLANA"
+    )
 
     private val barcodeLauncher =
         registerForActivityResult(ScanContract()) { result ->
+
             if (result.contents == null) {
-                statusText.text = "Scan cancelled"
+                statusText.text = "SCAN CANCELLED"
             } else {
                 processQRCode(result.contents)
             }
@@ -63,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         statusText = TextView(this).apply {
-            text = "Ready to scan"
+            text = "23 REGISTERED MEMBERS"
             textSize = 18f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -96,31 +125,51 @@ class MainActivity : AppCompatActivity() {
 
         scanButton.setOnClickListener {
             val options = ScanOptions()
-            options.setPrompt("Scan PLAN B Member QR Code")
+            options.setPrompt("SCAN PLAN B MEMBER QR CODE")
             options.setBeepEnabled(true)
             options.setOrientationLocked(true)
             options.setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+
             barcodeLauncher.launch(options)
         }
     }
 
     private fun processQRCode(qrCode: String) {
-        val parts = qrCode.split("|")
 
-        if (parts.size != 3 ||
-            parts[0] != "PLANB" ||
-            parts[1] != "MEMBER"
+        val parts = qrCode.trim().split("|")
+
+        if (parts.size != 4 ||
+            parts[0].trim() != "PLANB" ||
+            parts[1].trim() != "MEMBER"
         ) {
             statusText.text = "INVALID QR CODE"
             return
         }
 
-        val memberId = parts[2]
-        statusText.text = "Checking member $memberId..."
+        val memberId = parts[2].trim()
+        val memberName = parts[3].trim()
+
+        val registeredName = members[memberId]
+
+        if (registeredName == null ||
+            !registeredName.equals(memberName, ignoreCase = true)
+        ) {
+            statusText.text = "INVALID MEMBER DETAILS"
+            return
+        }
+
+        if (APPS_SCRIPT_URL.startsWith("ILAGAY_")) {
+            statusText.text = "SET GOOGLE APPS SCRIPT URL"
+            return
+        }
+
+        statusText.text = "RECORDING: $registeredName"
 
         thread {
             try {
-                val encodedId = URLEncoder.encode(memberId, "UTF-8")
+                val encodedId =
+                    URLEncoder.encode(memberId, "UTF-8")
+
                 val url =
                     "$APPS_SCRIPT_URL?action=attendance&memberId=$encodedId"
 
@@ -130,19 +179,22 @@ class MainActivity : AppCompatActivity() {
                     .build()
 
                 client.newCall(request).execute().use { response ->
+
                     val result = response.body?.string() ?: ""
 
                     runOnUiThread {
-                        statusText.text =
-                            if (response.isSuccessful &&
-                                result.contains("SUCCESS")
-                            ) {
-                                "ATTENDANCE RECORDED: $memberId"
-                            } else {
+                        if (response.isSuccessful &&
+                            result.trim() == "SUCCESS"
+                        ) {
+                            statusText.text =
+                                "PRESENT: $registeredName"
+                        } else {
+                            statusText.text =
                                 "FAILED: $result"
-                            }
+                        }
                     }
                 }
+
             } catch (e: Exception) {
                 runOnUiThread {
                     statusText.text = "ERROR: ${e.message}"
@@ -151,4 +203,3 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
-
