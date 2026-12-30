@@ -22,8 +22,7 @@ class MainActivity : AppCompatActivity() {
 
     // PALITAN NG IYONG TOTOONG GOOGLE APPS SCRIPT URL
     private val APPS_SCRIPT_URL =
-        "https://script.google.com/macros/s/ILAGAY_ANG_TOTOONG_DEPLOYMENT_ID/exec"
-
+       https://script.google.com/macros/s/AKfycby9JvSRNUWK9Y9mxj-s95pcdNyGzK2R2VybD4pc3rC1-mAqzvgH-50-EFmYG4iVXUbpyw/exec
     private val client = OkHttpClient()
 
     // OFFICIAL PLAN B MEMBERS - 24 MEMBERS
