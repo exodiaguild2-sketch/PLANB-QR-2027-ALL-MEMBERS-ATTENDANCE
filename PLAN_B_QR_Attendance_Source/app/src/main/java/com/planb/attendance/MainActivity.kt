@@ -20,9 +20,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
 
-    // PALITAN NG IYONG TOTOONG GOOGLE APPS SCRIPT URL
-    private val APPS_SCRIPT_URL =
-       https://script.google.com/macros/s/AKfycby9JvSRNUWK9Y9mxj-s95pcdNyGzK2R2VybD4pc3rC1-mAqzvgH-50-EFmYG4iVXUbpyw/exec
+    // GOOGLE APPS SCRIPT WEB APP URL
+    private val APPS_SCRIPT_URL: String =
+        "https://script.google.com/macros/s/AKfycbzR-2Kk3p05l3AKWU9ixPDKNFtTUdA_0h977aHsmDUiFbLGJEq7RWbXddvTObGJyOLfXA/exec"
+
     private val client = OkHttpClient()
 
     // OFFICIAL PLAN B MEMBERS - 24 MEMBERS
@@ -122,7 +123,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun processQRCode(qrCode: String) {
-        val parts = qrCode.split("|")
+
+        val parts = qrCode.trim().split("|")
 
         if (parts.size != 4 ||
             parts[0] != "PLANB" ||
@@ -132,8 +134,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val memberId = parts[2]
-        val scannedName = parts[3]
+        val memberId = parts[2].trim()
+        val scannedName = parts[3].trim()
+
         val registeredName = members[memberId]
 
         if (registeredName == null ||
@@ -144,6 +147,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         statusText.text = "SENDING ATTENDANCE..."
+        scanButton.isEnabled = false
 
         thread {
             try {
@@ -155,20 +159,28 @@ class MainActivity : AppCompatActivity() {
                     .build()
 
                 client.newCall(request).execute().use { response ->
+
                     val body = response.body?.string()?.trim()
 
                     runOnUiThread {
+                        scanButton.isEnabled = true
+
                         if (response.isSuccessful && body == "SUCCESS") {
-                            statusText.text = "PRESENT: $registeredName"
+                            statusText.text =
+                                "ATTENDANCE SUCCESS!\nPRESENT: $registeredName"
                         } else {
                             statusText.text =
-                                "ATTENDANCE FAILED: ${body ?: "NO RESPONSE"}"
+                                "ATTENDANCE FAILED:\n${body ?: "NO RESPONSE"}"
                         }
                     }
                 }
+
             } catch (e: Exception) {
+
                 runOnUiThread {
-                    statusText.text = "CONNECTION ERROR: ${e.message}"
+                    scanButton.isEnabled = true
+                    statusText.text =
+                        "CONNECTION ERROR:\n${e.message}"
                 }
             }
         }
